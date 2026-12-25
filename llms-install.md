@@ -12,7 +12,7 @@ Never ask for the key in the chat, and never print it. The user enters it into t
 
 ## 2. Add the server
 
-For Cline, add this to `cline_mcp_settings.json`. Keep the servers that are already there.
+For Cline, add this to `cline_mcp_settings.json`, and keep the servers that are already there. Cline's command line tool has that file at `~/.cline/data/settings/cline_mcp_settings.json`; make it if it isn't there yet. In the editor extension, the user opens it under "MCP Servers", "Configure", "Configure MCP Servers".
 
 ```json
 {
