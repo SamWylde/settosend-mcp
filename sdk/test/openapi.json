@@ -1,0 +1,3668 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Set to Send publishing API",
+    "version": "1.0.0",
+    "description": "Bearer keys belong to one account. TikTok is excluded from this API. Never resend an uncertain delivery. Assistant-initiated publishing must show the exact content, accounts and times to the person for confirmation first."
+  },
+  "servers": [
+    {
+      "url": "https://settosend.com"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/channels": {
+      "get": {
+        "summary": "List available destination accounts",
+        "description": "Requires posts:read. Keys are account-owned and may be restricted to one project.",
+        "responses": {
+          "200": {
+            "description": "Accounts visible to this key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Channel"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{id}/boards": {
+      "get": {
+        "summary": "List Pinterest boards for a connected channel",
+        "description": "Requires posts:read. Returns boards (and optionally board sections) for a connected Pinterest channel visible to this key. {id} is the channel UUID returned by GET /api/v1/channels.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Channel UUID returned by GET /api/v1/channels."
+          },
+          {
+            "name": "include_sections",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "When 1 or true, fetches sections for up to the first 25 boards."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Boards visible to the connected Pinterest channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "channel_id",
+                    "account_key",
+                    "boards"
+                  ],
+                  "properties": {
+                    "channel_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "account_key": {
+                      "type": "string"
+                    },
+                    "boards": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PinterestBoard"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Channel is not a Pinterest channel or request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not grant posts:read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or channel not found within this key scope."
+          },
+          "409": {
+            "description": "Channel is disabled (wrong_state) or needs to be reconnected (needs_reconnect).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Pinterest could not return boards right now (upstream_error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/examples/n8n": {
+      "get": {
+        "summary": "Download a ready-to-import n8n workflow template",
+        "description": "Public read-only discovery endpoint. Returns an inactive, credential-free n8n workflow JSON.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "template",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bluesky-image",
+                "pinterest-pin",
+                "rss-ai-crosspost"
+              ],
+              "default": "bluesky-image"
+            },
+            "description": "Workflow template to download. Defaults to bluesky-image."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inactive, credential-free n8n workflow JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown n8n template.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "summary": "Reserve a direct file upload",
+        "description": "Requires posts:create. Keys are account-owned and may be restricted to one project.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "video",
+                      "document"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "PUT the binary file to upload.url with exactly upload.headers before expires_at. Do not forward the account API key to the upload host. Use media in the post body. This reservation is not an uploaded file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts": {
+      "post": {
+        "summary": "Validate or create one post with destination copies",
+        "description": "Requires posts:create. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[!-~]+$"
+            },
+            "description": "Required for creation and edits; optional for validation. A stable unique key for this submission. Reuse it only with the identical body, including after a timeout."
+          },
+          {
+            "name": "validate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Validate without creating or changing a post. Validation does not reserve a monthly allowance."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation only, or replay of an earlier identical submission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created. A submission counts once against the account allowance, however many copies it has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries": {
+      "get": {
+        "summary": "List delivery results",
+        "description": "Requires posts:read. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Copies and the next_cursor, or null at the end. state accepts comma-separated states; account is the short name, not a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DeliveryResult"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}": {
+      "get": {
+        "summary": "Read one delivery and its history",
+        "description": "Requires posts:read. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The delivery, files, attempts and events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "delivery": {
+                      "$ref": "#/components/schemas/DeliveryDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit a delivery before sending starts",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[!-~]+$"
+            },
+            "description": "Required for creation and edits; optional for validation. A stable unique key for this submission. Reuse it only with the identical body, including after a timeout."
+          },
+          {
+            "name": "validate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Validate without creating or changing a post. Validation does not reserve a monthly allowance."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation or edit result. Omitted fields keep their current values. Editing reviewed work requires another approval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "post_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "account_key": {
+                      "type": "string"
+                    },
+                    "publish_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "validated_only": {
+                      "type": "boolean"
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "changed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "What the edit changed, in short words. Empty when nothing differed, and always empty for a validation or a replay."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/hold": {
+      "post": {
+        "summary": "Hold a pending copy",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated delivery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/release": {
+      "post": {
+        "summary": "Release a held copy. It goes out at its scheduled time, or at once if that time has passed. Once it is more than 24 hours late, it is not posted. The next check, about a minute later, moves it to needs_attention, and from then on a release answers 409",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated delivery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/cancel": {
+      "post": {
+        "summary": "Cancel an unsent delivery, including needs_attention when Set to Send is certain nothing was posted",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated delivery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/retry": {
+      "post": {
+        "summary": "Retry only when the previous attempt certainly never posted",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated delivery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/resolve": {
+      "post": {
+        "summary": "Record a person’s answer about an uncertain outcome; never sends a post",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "outcome"
+                ],
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "posted",
+                      "not_posted"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional HTTPS address on this destination network."
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks": {
+      "get": {
+        "summary": "List active webhook endpoints",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "responses": {
+          "200": {
+            "description": "Webhook endpoints visible to this key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "webhooks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebhookEndpoint"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a signed HTTPS webhook endpoint",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public HTTPS receiver URL (no redirects, no loopback or private addresses)."
+                  },
+                  "brand_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "Optional project (brand) UUID to restrict events to. Must match the key scope if the key is restricted."
+                  },
+                  "after_event_id": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,18}$",
+                    "description": "Optional numeric delivery-event cursor for backfill; defaults to the current head."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created webhook endpoint and its one-time HMAC-SHA256 signing secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "endpoint",
+                    "secret"
+                  ],
+                  "properties": {
+                    "endpoint": {
+                      "$ref": "#/components/schemas/WebhookEndpoint"
+                    },
+                    "secret": {
+                      "type": "string",
+                      "description": "Shown once. Verify webhook-signature using HMAC-SHA256 of timestamp.eventId.rawBody."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}": {
+      "patch": {
+        "summary": "Pause or resume a webhook endpoint",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "paused"
+                ],
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated webhook state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a webhook endpoint and clear its signing secret",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed webhook endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}/deliveries": {
+      "get": {
+        "summary": "List recent webhook deliveries and attempt history",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional delivery UUID cursor for the next page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent outbox deliveries, individual HTTP attempts, and next_cursor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebhookDelivery"
+                      }
+                    },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebhookAttempt"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}/test": {
+      "post": {
+        "summary": "Queue a signed webhook.test event to an active endpoint",
+        "description": "Requires posts:manage. Keys are account-owned and may be restricted to one project.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Test event queued (up to 10 per endpoint per hour).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account has reached its free monthly post allowance (plan_limit).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope this operation needs. A key restricted to one project also gets this for a new webhook in another project, or for repeating the exact request (same body and Idempotency-Key) of a post it may not see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, invalid or revoked key (empty body), or a resource outside this account or the key's project."
+          },
+          "409": {
+            "description": "Idempotency conflict, stale revision, or an operation the current delivery state does not allow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Post validation failed, or an account is outside the key's project. Each error identifies the delivery and problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account rate limit was reached. Retry later with the same idempotency key and unchanged body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An active account API key from Networks. Keep it in your automation tool’s credentials store."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "account_key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Channel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_key": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "needs_reconnect": {
+            "type": "boolean"
+          },
+          "capabilities": {
+            "type": "object",
+            "required": [
+              "kinds",
+              "comment_max",
+              "caption_max",
+              "alt_max",
+              "title_max",
+              "title_kinds",
+              "follow_ups_max",
+              "thread_max",
+              "supports_boards",
+              "supports_like"
+            ],
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "comment_max": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "caption_max": {
+                "type": "integer"
+              },
+              "alt_max": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "title_max": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "title_kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "follow_ups_max": {
+                "type": "integer"
+              },
+              "thread_max": {
+                "type": "integer"
+              },
+              "supports_boards": {
+                "type": "boolean"
+              },
+              "supports_like": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "PinterestSection": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PinterestBoard": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "privacy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "privacy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PinterestSection"
+            },
+            "description": "Present only when include_sections=1 or include_sections=true and the section lookup succeeded (fetched for up to the first 25 boards). An empty array means the board has no sections; omitted means sections were not requested, skipped past the 25-board cap, or could not be fetched."
+          }
+        }
+      },
+      "Media": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "document"
+            ]
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000,
+            "description": "HTTPS source imported by the server; exactly one of url and media_id is required."
+          },
+          "alt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "cover": {
+            "type": "boolean"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "media_id"
+            ],
+            "not": {
+              "required": [
+                "url"
+              ]
+            }
+          },
+          {
+            "required": [
+              "type",
+              "url"
+            ],
+            "not": {
+              "required": [
+                "media_id"
+              ]
+            }
+          }
+        ]
+      },
+      "DeliveryEdit": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "maxLength": 2000
+          },
+          "first_comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8000
+          },
+          "follow_up_comments": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 8000
+            }
+          },
+          "options": {
+            "type": "object",
+            "description": "Destination-specific options, validated against the connected account.",
+            "properties": {
+              "boardId": {
+                "type": "string",
+                "maxLength": 100,
+                "description": "Pinterest board ID. Required for Pinterest Pins unless boardName is supplied."
+              },
+              "boardName": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Pinterest board name (matched case-insensitively). Required for Pinterest Pins unless boardId is supplied."
+              },
+              "boardSectionId": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[0-9]+$",
+                "description": "Optional Pinterest board section ID (digits) within the chosen board."
+              },
+              "langs": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "description": "Optional Bluesky BCP 47 language tags (up to 3)."
+              },
+              "linkDescription": {
+                "type": "string",
+                "maxLength": 1000,
+                "description": "Optional link card description for Bluesky or LinkedIn link posts."
+              },
+              "threadParts": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Bluesky text threads only. Each part allows 300 graphemes and 3000 UTF-8 bytes. caption must equal the first part. No files, link cards or comments on the thread delivery."
+              },
+              "shareToFeed": {
+                "type": "boolean",
+                "description": "Instagram Reels and videos: whether to also share to the main profile feed (defaults to true)."
+              },
+              "collaborators": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30,
+                  "pattern": "^[A-Za-z0-9._]{1,30}$"
+                },
+                "description": "Instagram photo, carousel or reel collaborators: up to 3 usernames without @ (not supported on stories)."
+              },
+              "locationId": {
+                "type": "string",
+                "maxLength": 30,
+                "description": "Instagram place ID (numeric Facebook Page ID with an address)."
+              },
+              "userTags": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30,
+                  "pattern": "^[A-Za-z0-9._]{1,30}$"
+                },
+                "description": "Instagram usernames (without @) to tag on a single photo or story (up to 20)."
+              },
+              "userTagsByPhoto": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "pattern": "^[A-Za-z0-9._]{1,30}$"
+                  }
+                },
+                "description": "Instagram carousel user tags: one list of usernames (without @) per carousel item in order (empty list for untagged photos or videos)."
+              },
+              "replyControl": {
+                "type": "string",
+                "enum": [
+                  "everyone",
+                  "accounts_you_follow",
+                  "mentioned_only"
+                ],
+                "description": "Threads reply restriction."
+              },
+              "pollChoices": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                "description": "Poll choices (2 to 4): up to 25 characters each for Threads text posts, or up to 30 characters each for LinkedIn text polls (with pollQuestion and pollDuration)."
+              },
+              "topicTag": {
+                "type": "string",
+                "maxLength": 50,
+                "description": "Threads topic tag (1 to 50 characters, no periods or &, omit #)."
+              },
+              "pollQuestion": {
+                "type": "string",
+                "maxLength": 140,
+                "description": "LinkedIn text poll question (required alongside pollChoices and pollDuration)."
+              },
+              "pollDuration": {
+                "type": "string",
+                "enum": [
+                  "ONE_DAY",
+                  "THREE_DAYS",
+                  "SEVEN_DAYS",
+                  "FOURTEEN_DAYS"
+                ],
+                "description": "LinkedIn text poll duration (required alongside pollQuestion and pollChoices)."
+              },
+              "privacyStatus": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "unlisted",
+                  "private"
+                ],
+                "description": "Required for YouTube. Never inferred from a previous post."
+              },
+              "madeForKids": {
+                "type": "boolean",
+                "description": "Required for YouTube. The creator must explicitly choose true or false."
+              },
+              "categoryId": {
+                "type": "string",
+                "pattern": "^[0-9]{1,10}$",
+                "description": "Optional YouTube category ID."
+              },
+              "callToActionType": {
+                "type": "string",
+                "enum": [
+                  "BOOK",
+                  "ORDER",
+                  "SHOP",
+                  "LEARN_MORE",
+                  "SIGN_UP",
+                  "CALL"
+                ],
+                "description": "Google Business Profile. CALL uses the business phone number; other buttons require link_url."
+              },
+              "languageCode": {
+                "type": "string",
+                "maxLength": 35,
+                "description": "Google Business Profile language tag."
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "unlisted",
+                  "private"
+                ],
+                "description": "Mastodon post visibility. Direct messages use the separate confirmed inbox flow."
+              },
+              "sensitive": {
+                "type": "boolean",
+                "description": "Mastodon sensitive-media flag."
+              },
+              "spoilerText": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Mastodon content warning."
+              },
+              "language": {
+                "type": "string",
+                "maxLength": 35,
+                "description": "Mastodon post language."
+              },
+              "replySettings": {
+                "type": "string",
+                "enum": [
+                  "everyone",
+                  "mentionedUsers",
+                  "following",
+                  "subscribers",
+                  "verified"
+                ],
+                "description": "X reply restriction; availability is checked by X."
+              }
+            }
+          },
+          "publish_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "like": {
+            "type": "boolean"
+          },
+          "media": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            }
+          }
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "required": [
+          "account_key",
+          "kind",
+          "publish_at"
+        ],
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "maxLength": 2000
+          },
+          "first_comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8000
+          },
+          "follow_up_comments": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 8000
+            }
+          },
+          "options": {
+            "type": "object",
+            "description": "Destination-specific options, validated against the connected account.",
+            "properties": {
+              "boardId": {
+                "type": "string",
+                "maxLength": 100,
+                "description": "Pinterest board ID. Required for Pinterest Pins unless boardName is supplied."
+              },
+              "boardName": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Pinterest board name (matched case-insensitively). Required for Pinterest Pins unless boardId is supplied."
+              },
+              "boardSectionId": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[0-9]+$",
+                "description": "Optional Pinterest board section ID (digits) within the chosen board."
+              },
+              "langs": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "description": "Optional Bluesky BCP 47 language tags (up to 3)."
+              },
+              "linkDescription": {
+                "type": "string",
+                "maxLength": 1000,
+                "description": "Optional link card description for Bluesky or LinkedIn link posts."
+              },
+              "threadParts": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Bluesky text threads only. Each part allows 300 graphemes and 3000 UTF-8 bytes. caption must equal the first part. No files, link cards or comments on the thread delivery."
+              },
+              "shareToFeed": {
+                "type": "boolean",
+                "description": "Instagram Reels and videos: whether to also share to the main profile feed (defaults to true)."
+              },
+              "collaborators": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30,
+                  "pattern": "^[A-Za-z0-9._]{1,30}$"
+                },
+                "description": "Instagram photo, carousel or reel collaborators: up to 3 usernames without @ (not supported on stories)."
+              },
+              "locationId": {
+                "type": "string",
+                "maxLength": 30,
+                "description": "Instagram place ID (numeric Facebook Page ID with an address)."
+              },
+              "userTags": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30,
+                  "pattern": "^[A-Za-z0-9._]{1,30}$"
+                },
+                "description": "Instagram usernames (without @) to tag on a single photo or story (up to 20)."
+              },
+              "userTagsByPhoto": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "pattern": "^[A-Za-z0-9._]{1,30}$"
+                  }
+                },
+                "description": "Instagram carousel user tags: one list of usernames (without @) per carousel item in order (empty list for untagged photos or videos)."
+              },
+              "replyControl": {
+                "type": "string",
+                "enum": [
+                  "everyone",
+                  "accounts_you_follow",
+                  "mentioned_only"
+                ],
+                "description": "Threads reply restriction."
+              },
+              "pollChoices": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                "description": "Poll choices (2 to 4): up to 25 characters each for Threads text posts, or up to 30 characters each for LinkedIn text polls (with pollQuestion and pollDuration)."
+              },
+              "topicTag": {
+                "type": "string",
+                "maxLength": 50,
+                "description": "Threads topic tag (1 to 50 characters, no periods or &, omit #)."
+              },
+              "pollQuestion": {
+                "type": "string",
+                "maxLength": 140,
+                "description": "LinkedIn text poll question (required alongside pollChoices and pollDuration)."
+              },
+              "pollDuration": {
+                "type": "string",
+                "enum": [
+                  "ONE_DAY",
+                  "THREE_DAYS",
+                  "SEVEN_DAYS",
+                  "FOURTEEN_DAYS"
+                ],
+                "description": "LinkedIn text poll duration (required alongside pollQuestion and pollChoices)."
+              },
+              "privacyStatus": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "unlisted",
+                  "private"
+                ],
+                "description": "Required for YouTube. Never inferred from a previous post."
+              },
+              "madeForKids": {
+                "type": "boolean",
+                "description": "Required for YouTube. The creator must explicitly choose true or false."
+              },
+              "categoryId": {
+                "type": "string",
+                "pattern": "^[0-9]{1,10}$",
+                "description": "Optional YouTube category ID."
+              },
+              "callToActionType": {
+                "type": "string",
+                "enum": [
+                  "BOOK",
+                  "ORDER",
+                  "SHOP",
+                  "LEARN_MORE",
+                  "SIGN_UP",
+                  "CALL"
+                ],
+                "description": "Google Business Profile. CALL uses the business phone number; other buttons require link_url."
+              },
+              "languageCode": {
+                "type": "string",
+                "maxLength": 35,
+                "description": "Google Business Profile language tag."
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "unlisted",
+                  "private"
+                ],
+                "description": "Mastodon post visibility. Direct messages use the separate confirmed inbox flow."
+              },
+              "sensitive": {
+                "type": "boolean",
+                "description": "Mastodon sensitive-media flag."
+              },
+              "spoilerText": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Mastodon content warning."
+              },
+              "language": {
+                "type": "string",
+                "maxLength": 35,
+                "description": "Mastodon post language."
+              },
+              "replySettings": {
+                "type": "string",
+                "enum": [
+                  "everyone",
+                  "mentionedUsers",
+                  "following",
+                  "subscribers",
+                  "verified"
+                ],
+                "description": "X reply restriction; availability is checked by X."
+              }
+            }
+          },
+          "publish_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "const": "next_slot"
+              }
+            ]
+          },
+          "like": {
+            "type": "boolean"
+          },
+          "media": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            }
+          },
+          "account_key": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "expected_channel_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional. The id of the account from GET /api/v1/channels, saved when the account was chosen. If account_key now belongs to a different account, validation and creation answer 422 and nothing is created. Reusing an Idempotency-Key with a different value answers 409."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "link",
+              "image",
+              "carousel",
+              "video",
+              "reel",
+              "story",
+              "pin",
+              "document"
+            ]
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "source_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "required": [
+          "deliveries"
+        ],
+        "properties": {
+          "brand": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "Project short name. This is an API key scope, not a team permission boundary."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            }
+          }
+        }
+      },
+      "Created": {
+        "type": "object",
+        "properties": {
+          "post_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "validated_only": {
+            "type": "boolean"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "account_key": {
+                  "type": "string"
+                },
+                "publish_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Upload": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "pathname": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "media": {
+            "$ref": "#/components/schemas/Media"
+          },
+          "upload": {
+            "type": "object",
+            "required": [
+              "method",
+              "url",
+              "headers"
+            ],
+            "properties": {
+              "method": {
+                "const": "PUT"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DeliveryResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "post_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "post_label": {
+            "type": "string"
+          },
+          "account_key": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "channel_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "publish_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "remote_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media_count": {
+            "type": "integer"
+          },
+          "comment_state": {
+            "type": "string"
+          },
+          "like": {
+            "type": "boolean"
+          },
+          "like_state": {
+            "type": "string"
+          },
+          "like_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ThreadProgress": {
+        "type": "array",
+        "description": "Present for text threads. A confirmed prefix is kept when later work stops. An uncertain result is never sent again automatically; use the web post page to inspect it.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "part": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "in_flight",
+                "confirmed",
+                "refused",
+                "uncertain"
+              ]
+            },
+            "uri": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uri"
+            }
+          }
+        }
+      },
+      "DeliveryDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeliveryResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "caption": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "link_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri",
+                "maxLength": 2000
+              },
+              "first_comment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 8000
+              },
+              "follow_up_comments": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "maxLength": 8000
+                }
+              },
+              "options": {
+                "type": "object",
+                "description": "Destination-specific options, validated against the connected account.",
+                "properties": {
+                  "boardId": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Pinterest board ID. Required for Pinterest Pins unless boardName is supplied."
+                  },
+                  "boardName": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Pinterest board name (matched case-insensitively). Required for Pinterest Pins unless boardId is supplied."
+                  },
+                  "boardSectionId": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "pattern": "^[0-9]+$",
+                    "description": "Optional Pinterest board section ID (digits) within the chosen board."
+                  },
+                  "langs": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 20
+                    },
+                    "description": "Optional Bluesky BCP 47 language tags (up to 3)."
+                  },
+                  "linkDescription": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Optional link card description for Bluesky or LinkedIn link posts."
+                  },
+                  "threadParts": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Bluesky text threads only. Each part allows 300 graphemes and 3000 UTF-8 bytes. caption must equal the first part. No files, link cards or comments on the thread delivery."
+                  },
+                  "shareToFeed": {
+                    "type": "boolean",
+                    "description": "Instagram Reels and videos: whether to also share to the main profile feed (defaults to true)."
+                  },
+                  "collaborators": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 30,
+                      "pattern": "^[A-Za-z0-9._]{1,30}$"
+                    },
+                    "description": "Instagram photo, carousel or reel collaborators: up to 3 usernames without @ (not supported on stories)."
+                  },
+                  "locationId": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "description": "Instagram place ID (numeric Facebook Page ID with an address)."
+                  },
+                  "userTags": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 30,
+                      "pattern": "^[A-Za-z0-9._]{1,30}$"
+                    },
+                    "description": "Instagram usernames (without @) to tag on a single photo or story (up to 20)."
+                  },
+                  "userTagsByPhoto": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 30,
+                        "pattern": "^[A-Za-z0-9._]{1,30}$"
+                      }
+                    },
+                    "description": "Instagram carousel user tags: one list of usernames (without @) per carousel item in order (empty list for untagged photos or videos)."
+                  },
+                  "replyControl": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "accounts_you_follow",
+                      "mentioned_only"
+                    ],
+                    "description": "Threads reply restriction."
+                  },
+                  "pollChoices": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 30
+                    },
+                    "description": "Poll choices (2 to 4): up to 25 characters each for Threads text posts, or up to 30 characters each for LinkedIn text polls (with pollQuestion and pollDuration)."
+                  },
+                  "topicTag": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Threads topic tag (1 to 50 characters, no periods or &, omit #)."
+                  },
+                  "pollQuestion": {
+                    "type": "string",
+                    "maxLength": 140,
+                    "description": "LinkedIn text poll question (required alongside pollChoices and pollDuration)."
+                  },
+                  "pollDuration": {
+                    "type": "string",
+                    "enum": [
+                      "ONE_DAY",
+                      "THREE_DAYS",
+                      "SEVEN_DAYS",
+                      "FOURTEEN_DAYS"
+                    ],
+                    "description": "LinkedIn text poll duration (required alongside pollQuestion and pollChoices)."
+                  },
+                  "privacyStatus": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "unlisted",
+                      "private"
+                    ],
+                    "description": "Required for YouTube. Never inferred from a previous post."
+                  },
+                  "madeForKids": {
+                    "type": "boolean",
+                    "description": "Required for YouTube. The creator must explicitly choose true or false."
+                  },
+                  "categoryId": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,10}$",
+                    "description": "Optional YouTube category ID."
+                  },
+                  "callToActionType": {
+                    "type": "string",
+                    "enum": [
+                      "BOOK",
+                      "ORDER",
+                      "SHOP",
+                      "LEARN_MORE",
+                      "SIGN_UP",
+                      "CALL"
+                    ],
+                    "description": "Google Business Profile. CALL uses the business phone number; other buttons require link_url."
+                  },
+                  "languageCode": {
+                    "type": "string",
+                    "maxLength": 35,
+                    "description": "Google Business Profile language tag."
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "unlisted",
+                      "private"
+                    ],
+                    "description": "Mastodon post visibility. Direct messages use the separate confirmed inbox flow."
+                  },
+                  "sensitive": {
+                    "type": "boolean",
+                    "description": "Mastodon sensitive-media flag."
+                  },
+                  "spoilerText": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Mastodon content warning."
+                  },
+                  "language": {
+                    "type": "string",
+                    "maxLength": 35,
+                    "description": "Mastodon post language."
+                  },
+                  "replySettings": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "mentionedUsers",
+                      "following",
+                      "subscribers",
+                      "verified"
+                    ],
+                    "description": "X reply restriction; availability is checked by X."
+                  }
+                }
+              },
+              "publish_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "like": {
+                "type": "boolean"
+              },
+              "media": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "media_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "integer"
+                    },
+                    "alt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "step": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "thread_progress": {
+                "$ref": "#/components/schemas/ThreadProgress"
+              },
+              "counters": {
+                "type": "object",
+                "properties": {
+                  "prepare_failures": {
+                    "type": "integer"
+                  },
+                  "submit_attempts": {
+                    "type": "integer"
+                  },
+                  "comment_tries": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "submitted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "accepted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "verified_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "follow_ups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "attempts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "submit",
+                        "comment",
+                        "follow_up"
+                      ]
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "finished_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "outcome": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "detail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "abandoned": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brand_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "event_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_event_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sending",
+              "delivered",
+              "failed"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WebhookAttempt": {
+        "type": "object",
+        "properties": {
+          "outbox_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

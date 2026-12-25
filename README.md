@@ -4,7 +4,7 @@
 
 [Set to Send](https://settosend.com) publishes posts to Bluesky and Pinterest at the times you choose. With the files here, an AI assistant can prepare those posts for you. You approve each one on settosend.com, and only then can the assistant's tools schedule it. None of the tools can approve a post.
 
-The MCP server is hosted at `https://settosend.com/api/mcp`, so there is nothing to run on your own computer. This repository has the files that connect an assistant to it. The code of the website is not here.
+The MCP server is hosted at `https://settosend.com/api/mcp`, so there is nothing to run on your own computer. This repository has the files that connect an assistant to it, and the source of [`@settosend/sdk`](sdk), an npm package for programs that use the API directly. The code of the website is not here.
 
 ## Before you start
 
@@ -111,7 +111,7 @@ A preview works for 15 minutes and for one post. When anything in the post chang
 
 ### What the approval covers
 
-The approval page is for the assistant's tools. A program that has your key can also schedule posts through the [API](https://settosend.com/developers), and that needs no approval. So treat the key like a password, and give it only to assistants and programs you trust. An assistant that may run commands on your computer can read environment variables too.
+The approval page is for the assistant's tools. A program that has your key can also schedule posts through the [API](sdk), and that needs no approval. So treat the key like a password, and give it only to assistants and programs you trust. An assistant that may run commands on your computer can read environment variables too.
 
 ## Tools
 
@@ -147,6 +147,7 @@ Each call to a tool carries your API key and what the assistant passes to it, su
 | [`skills/set-to-send/`](skills/set-to-send/SKILL.md) | The instructions for the assistant, the same ones as in the Claude Code plugin |
 | [`llms-install.md`](llms-install.md) | Steps for an assistant that sets up the server for you |
 | `server.json` | The server's entry in the [MCP Registry](https://registry.modelcontextprotocol.io) |
+| [`sdk/`](sdk) | The source of `@settosend/sdk` |
 
 ## Support
 

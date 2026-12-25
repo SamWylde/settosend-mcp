@@ -1,0 +1,35 @@
+{
+  "name": "@settosend/sdk",
+  "version": "0.1.0",
+  "description": "Client for the Set to Send API: schedule social media posts, follow and change their deliveries, upload files and verify webhooks.",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" },
+  "homepage": "https://settosend.com/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamWylde/settosend-mcp.git",
+    "directory": "sdk"
+  },
+  "bugs": { "email": "support@settosend.com" },
+  "keywords": ["settosend", "social-media", "scheduling", "bluesky", "pinterest", "webhooks"],
+  "files": ["dist", "README.md", "LICENSE"],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
