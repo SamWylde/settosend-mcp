@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "set-to-send": {
+      "type": "http",
+      "url": "https://settosend.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SETTOSEND_API_KEY}"
+      }
+    }
+  }
+}

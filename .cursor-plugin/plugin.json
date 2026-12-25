@@ -1,0 +1,27 @@
+{
+  "name": "set-to-send",
+  "displayName": "Set to Send",
+  "version": "1.0.0",
+  "description": "Schedule Bluesky and Pinterest posts from your editor. You approve each post on settosend.com before it is scheduled.",
+  "author": {
+    "name": "Set to Send",
+    "email": "support@settosend.com"
+  },
+  "homepage": "https://settosend.com/developers/mcp",
+  "repository": "https://github.com/SamWylde/settosend-mcp",
+  "license": "MIT",
+  "keywords": ["social-media", "scheduling", "bluesky", "pinterest", "mcp"],
+  "logo": "logo.png",
+  "mcpServers": "./.mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "SETTOSEND_API_KEY": {
+        "type": "string",
+        "title": "Set to Send API key",
+        "description": "Make one on settosend.com under Networks, API keys. It starts with ql_."
+      }
+    },
+    "required": ["SETTOSEND_API_KEY"]
+  }
+}

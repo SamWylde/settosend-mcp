@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "settosend",
+  "description": "The Claude Code plugin of Set to Send, which schedules Bluesky and Pinterest posts.",
+  "owner": {
+    "name": "Set to Send",
+    "email": "support@settosend.com"
+  },
+  "plugins": [
+    {
+      "name": "set-to-send",
+      "source": "./claude-plugin",
+      "displayName": "Set to Send",
+      "description": "Schedule Bluesky and Pinterest posts with Claude. You approve each post on settosend.com before it is scheduled.",
+      "category": "productivity",
+      "keywords": ["social-media", "scheduling", "bluesky", "pinterest", "mcp"]
+    }
+  ]
+}
