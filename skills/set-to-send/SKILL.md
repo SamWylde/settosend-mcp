@@ -76,7 +76,7 @@ Use only files the user has given you or agreed to.
 | --- | --- |
 | `queued`, `preparing` | It waits for its time |
 | `handing_off`, `accepted` | It is on its way, or the network has taken it |
-| `live` | It is posted. `remote_url` is its address |
+| `live` | It is posted. `remote_url` is its address. When `removed_at` is set, the post has since been deleted on its network and has no address any more. Tell the user, and do not post it again by yourself |
 | `failed` | It did not go out this time and will be tried again |
 | `needs_attention` | It has stopped. `last_error` says why. Unless that makes clear that nothing was posted, do as for `uncertain` |
 | `uncertain` | It may have been posted. Do not schedule it again, or it could appear twice. Ask the user to look at the account, then open the post at https://settosend.com/posts and follow what it says there |

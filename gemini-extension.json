@@ -1,6 +1,6 @@
 {
   "name": "set-to-send",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Schedule Bluesky and Pinterest posts from Gemini CLI. You approve each post on settosend.com before it is scheduled.",
   "mcpServers": {
     "set-to-send": {

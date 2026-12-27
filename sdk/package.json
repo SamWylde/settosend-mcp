@@ -1,6 +1,6 @@
 {
   "name": "@settosend/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Client for the Set to Send API: schedule social media posts, follow and change their deliveries, upload files and verify webhooks.",
   "type": "module",
   "sideEffects": false,

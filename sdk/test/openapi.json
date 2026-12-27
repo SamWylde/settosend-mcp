@@ -3067,7 +3067,16 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The address of the post on its network. Null before it is out and once removed_at is set."
+          },
+          "removed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the post was deleted on its network, or found to be gone from it. This does not change state."
           },
           "tags": {
             "type": "array",

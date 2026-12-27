@@ -54,11 +54,23 @@ Add the server to `~/.cursor/mcp.json`:
 }
 ```
 
-For Grok Build in a terminal, run this instead. The single quotes make it save the name of the variable and not the key:
+For Grok Build in a terminal, install this repository as a plugin. It brings the server and the skill, and it reads the key from `SETTOSEND_API_KEY`:
+
+```sh
+grok plugin install https://github.com/SamWylde/settosend-mcp --trust
+```
+
+Or add only the server. The single quotes make it save the name of the variable and not the key:
 
 ```sh
 grok mcp add --transport http set-to-send https://settosend.com/api/mcp --header 'Authorization: Bearer ${SETTOSEND_API_KEY}'
 ```
+
+### Kiro
+
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=set-to-send&config=%7B%22url%22%3A%22https%3A%2F%2Fsettosend.com%2Fapi%2Fmcp%22%2C%22headers%22%3A%7B%22Authorization%22%3A%22Bearer%20%24%7BSETTOSEND_API_KEY%7D%22%7D%7D)
+
+The link reads the key from `SETTOSEND_API_KEY`. In Kiro, choose "Review Full Config" and then "Install MCP Server", and allow that variable when Kiro asks.
 
 ### GitHub Copilot in VS Code, and Copilot CLI
 

@@ -71,6 +71,8 @@ for (const { id } of deliveries) {
 
 A delivery is `queued` until shortly before its time and `live` once it is posted. When it says `needs_attention`, it has stopped, and `last_error` gives the reason. That also happens to a delivery that did not go out within 24 hours of its time, held or not, unless it still waits for an approval in your team. The comment on `state` in the types explains the other states.
 
+When a post is later deleted on its network, its delivery stays `live`. `removed_at` then says when it was deleted or found to be gone, and `remote_url` is `null`.
+
 ## Methods
 
 Each method sends one request and gives back the API's answer, with the API's own field names. The [OpenAPI document](https://settosend.com/api/v1/openapi) describes every field, and the [developer pages](https://settosend.com/developers) say what each network takes.

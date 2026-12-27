@@ -226,8 +226,10 @@ export interface DeliveryResult {
   state: string;
   held: boolean;
   last_error: string | null;
-  /** The address of the post, once it is known. */
+  /** The address of the post, once it is known. Null again once `removed_at` is set. */
   remote_url: string | null;
+  /** When the post was deleted on its network, or found to be gone from it. `state` stays as it was. */
+  removed_at: string | null;
   tags: string[];
   media_count: number;
   comment_state: string;
@@ -371,7 +373,10 @@ export interface DeliveryEvent {
     state: string;
     held: boolean;
     publish_at: string;
+    /** Null before the post is out and once `removed_at` is set. */
     remote_url: string | null;
+    /** When the post was deleted on its network, or found to be gone from it. `state` stays as it was. */
+    removed_at: string | null;
     observed_at: string;
   };
 }

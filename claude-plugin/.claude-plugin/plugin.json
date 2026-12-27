@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "set-to-send",
   "displayName": "Set to Send",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Schedule Bluesky and Pinterest posts with Claude. You approve each post on settosend.com before it is scheduled.",
   "author": {
     "name": "Set to Send",
